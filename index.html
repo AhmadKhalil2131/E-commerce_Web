@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopEase | Ultimate Modern E-Commerce</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+  /* Background animation */
+  body {
+    background: linear-gradient(270deg, #ff3cac, #784ba0, #2b86c5);
+    background-size: 600% 600%;
+    animation: gradientBG 20s ease infinite;
+    font-family: 'Inter', sans-serif;
+  }
+  @keyframes gradientBG {
+    0% {background-position:0% 50%;}
+    50% {background-position:100% 50%;}
+    100% {background-position:0% 50%;}
+  }
+
+  /* Navbar */
+  nav {
+    transition: all 0.3s ease;
+  }
+  nav.scrolled {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(12px);
+  }
+
+  /* Animations */
+  @keyframes fadeIn { from{opacity:0; transform: translateY(20px);} to{opacity:1; transform: translateY(0);} }
+  .animate-fade { animation: fadeIn 0.5s ease forwards; }
+
+  @keyframes scaleIn { from{transform: scale(0.95); opacity:0;} to{transform: scale(1); opacity:1;} }
+  .animate-scale { animation: scaleIn 0.4s ease forwards; }
+
+  /* Product card */
+  .product-card { transition: all 0.3s; position: relative; overflow: hidden; border-radius: 1rem; display:flex; flex-direction:column; justify-content:space-between; }
+  .product-card:hover { transform: scale(1.03); box-shadow: 0 25px 50px rgba(0,0,0,0.2); }
+
+  /* Hover overlay */
+  .overlay {
+    position: absolute; top:0; left:0; width:100%; height:100%;
+    background: rgba(0,0,0,0.3); display:flex; justify-content:center; align-items:center; opacity:0; transition: 0.3s; border-radius:1rem;
+  }
+  .product-card:hover .overlay { opacity:1; }
+
+  /* Category pills */
+  .category-pill { cursor:pointer; padding:0.5rem 1rem; border-radius:9999px; font-weight:500; transition:0.3s; }
+  .category-pill:hover { transform: scale(1.1); }
+  .category-active { background: linear-gradient(to right, #ff3cac, #784ba0); color:white; }
+
+  /* Sticky sidebar */
+  #sidebar { position: sticky; top:5rem; align-self: start; }
+
+  /* Modal */
+  #product-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    z-index: 50;
+  }
+  #product-modal .modal-card {
+    background: white;
+    border-radius: 1.5rem;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    padding: 2rem;
+    max-width: 700px;
+    width: 90%;
+    transform: scale(0.8);
+    opacity: 0;
+    animation: modalFade 0.3s forwards;
+  }
+  @keyframes modalFade { to { transform: scale(1); opacity: 1; } }
+
+  #product-modal button.close-btn {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: none;
+    border: none;
+    font-size: 1.8rem;
+    cursor: pointer;
+    transition: transform 0.2s, color 0.2s;
+  }
+  #product-modal button.close-btn:hover { transform: rotate(90deg); color:#ff3cac; }
+
+  #product-modal .add-cart-btn {
+    background: linear-gradient(to right, #ff3cac, #784ba0);
+    color:white;
+    padding:0.7rem 1.5rem;
+    border-radius:1rem;
+    transition: all 0.3s;
+  }
+  #product-modal .add-cart-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  }
+
+  .cart-btn { font-weight:600; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- Navbar -->
+<nav id="navbar" class="flex justify-between items-center py-5 px-8 fixed w-full z-50 bg-gradient-to-r from-indigo-700 via-purple-700 to-pink-700 shadow-lg">
+  <h1 class="text-white text-2xl font-extrabold drop-shadow-lg">ShopEase</h1>
+  <a href="cart.html" class="text-green-300 hover:text-yellow-300 cart-btn transition">🛒 Cart</a>
+</nav>
+
+<!-- Hero -->
+<header class="relative text-center py-20 mb-10">
+  <h2 class="text-5xl font-bold text-white drop-shadow-lg animate-fade">Ultimate Shop Experience</h2>
+  <p class="text-lg text-white/90 mt-3 animate-fade">Discover vibrant styles & trending products effortlessly!</p>
+</header>
+
+<!-- Main Section -->
+<section class="flex flex-col md:flex-row gap-6 px-8">
+
+  <!-- Sidebar Filters -->
+  <aside id="sidebar" class="w-full md:w-1/4 rounded-3xl p-6 bg-white/70 backdrop-blur-lg shadow-xl animate-fade self-start">
+    <h3 class="text-xl font-bold mb-4 text-gray-800">Filters</h3>
+    <div id="categoryFilter" class="flex flex-wrap gap-2 mb-6"></div>
+    <div>
+      <h4 class="font-semibold text-gray-700 mb-2">Price Range</h4>
+      <input type="range" id="priceRange" min="0" max="1000" value="1000" class="w-full accent-purple-600">
+      <div class="text-gray-700 mt-2">Up to: <span id="priceValue" class="font-bold text-purple-700">$1000</span></div>
+    </div>
+  </aside>
+
+  <!-- Products Grid -->
+  <main id="product-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 flex-1 z-0"></main>
+
+</section>
+
+<!-- Product Modal -->
+<div id="product-modal" class="flex"></div>
+
+<!-- Footer -->
+<footer class="mt-auto bg-white/30 backdrop-blur-lg text-gray-800 py-5 text-center shadow-inner">
+  © 2025 ShopEase. All rights reserved.
+</footer>
+
+<script>
+const apiURL = "https://fakestoreapi.com/products";
+const productContainer = document.getElementById("product-container");
+const priceRange = document.getElementById("priceRange");
+const priceValue = document.getElementById("priceValue");
+const categoryFilterDiv = document.getElementById("categoryFilter");
+const navbar = document.getElementById("navbar");
+const productModal = document.getElementById("product-modal");
+
+let allProducts = [];
+let selectedCategory = "all";
+
+window.addEventListener('scroll', ()=>{
+  if(window.scrollY>50) navbar.classList.add('scrolled');
+  else navbar.classList.remove('scrolled');
+});
+
+async function fetchProducts(){
+  productContainer.innerHTML = '<div class="col-span-full text-center py-10 text-gray-500">Loading...</div>';
+  try{
+    const res = await fetch(apiURL);
+    const data = await res.json();
+    allProducts = data;
+    renderCategoryPills();
+    displayProducts(data);
+  } catch {
+    productContainer.innerHTML = '<div class="col-span-full text-center text-red-500 py-10">Failed to load products</div>';
+  }
+}
+
+function renderCategoryPills(){
+  const categories = ["all", "men's clothing", "women's clothing", "electronics", "jewelery"];
+  categoryFilterDiv.innerHTML = categories.map(cat=>{
+    const display = cat==='all'?'All':cat.charAt(0).toUpperCase() + cat.slice(1);
+    return `<div class="category-pill ${cat===selectedCategory?'category-active':''}" onclick="selectCategory('${cat}')">${display}</div>`;
+  }).join('');
+}
+
+function selectCategory(cat){
+  selectedCategory = cat;
+  renderCategoryPills();
+  applyFilters();
+}
+
+function displayProducts(products){
+  if(products.length===0){
+    productContainer.innerHTML = '<div class="col-span-full text-center text-gray-500 py-10">No products found.</div>';
+    return;
+  }
+  productContainer.innerHTML = products.map(p=>`
+    <div class="product-card bg-white rounded-3xl shadow-lg p-4 animate-fade">
+      <img src="${p.image}" class="h-48 object-contain mb-3 transition-transform duration-300 hover:scale-105">
+      <h3 class="text-lg font-semibold text-gray-800 mb-1 line-clamp-1">${p.title}</h3>
+      <p class="text-purple-700 font-bold mb-2">$${p.price}</p>
+      <p class="text-gray-500 text-sm mb-3">${p.category}</p>
+      <div class="overlay rounded-3xl">
+        <button onclick="showDetails(${p.id})" class="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg hover:scale-105 transition">View</button>
+      </div>
+      <button onclick="addToCart(${p.id})" class="mt-auto cart-btn bg-gradient-to-r from-pink-500 to-purple-500 text-white px-4 py-2 rounded-lg hover:from-purple-500 hover:to-pink-500 transition">Add</button>
+    </div>
+  `).join('');
+}
+
+function applyFilters(){
+  const maxPrice = parseFloat(priceRange.value);
+  const filtered = allProducts.filter(p=>{
+    const inCategory = selectedCategory==='all'||p.category===selectedCategory;
+    const inPrice = p.price <= maxPrice;
+    return inCategory && inPrice;
+  });
+  displayProducts(filtered);
+}
+
+priceRange.addEventListener("input",(e)=>{
+  priceValue.textContent = `$${e.target.value}`;
+  applyFilters();
+});
+
+function addToCart(id){
+  const product = allProducts.find(p=>p.id===id);
+  let cart = JSON.parse(localStorage.getItem("cart"))||[];
+  const exist = cart.find(item=>item.id===id);
+  if(exist) exist.quantity+=1;
+  else cart.push({...product, quantity:1});
+  localStorage.setItem("cart", JSON.stringify(cart));
+  alert("✅ Added to cart!");
+}
+
+async function showDetails(id){
+  const res = await fetch(`${apiURL}/${id}`);
+  const product = await res.json();
+  productModal.style.display = "flex";
+  productModal.innerHTML = `
+    <div class="modal-card relative">
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+      <div class="flex flex-col md:flex-row gap-6">
+        <img src="${product.image}" class="w-40 h-40 object-contain rounded-xl shadow-lg">
+        <div class="flex flex-col justify-between">
+          <div>
+            <h2 class="text-2xl font-bold mb-2">${product.title}</h2>
+            <p class="text-gray-600 mb-3">${product.description}</p>
+            <p class="text-purple-700 font-semibold mb-4">$${product.price}</p>
+          </div>
+          <button onclick="addToCart(${product.id})" class="add-cart-btn self-start hover:scale-105 transition">Add to Cart</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function closeModal(){ productModal.style.display = "none"; }
+
+fetchProducts();
+</script>
+
+</body>
+</html>
